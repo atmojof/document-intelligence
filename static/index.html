@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocuExtract | Document Intelligence Console</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body class="bg-[#0B0F19] text-slate-100 min-h-screen flex flex-col font-['Outfit'] overflow-hidden">
+
+    <!-- Header -->
+    <header class="bg-[#111827] border-b border-slate-800/80 px-6 py-4 flex items-center justify-between shadow-lg">
+        <div class="flex items-center gap-3">
+            <div class="logo-box text-xl">📄</div>
+            <div>
+                <h1 class="text-base font-bold tracking-tight text-slate-100 flex items-center gap-2">
+                    DocuExtract Portal
+                    <span class="text-xs bg-cyan-500/20 text-cyan-400 font-semibold px-2 py-0.5 rounded border border-cyan-500/30">Document Intelligence</span>
+                </h1>
+                <p class="text-[10px] text-slate-400">Layout Analysis & Table Reconstruction with Spatial Bounding Box Mapping</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-cyan-500 animate-pulse"></span>
+            <span class="text-xs text-slate-400 font-semibold uppercase tracking-wider">OCR Engine Online</span>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 p-6 grid grid-cols-1 lg:grid-cols-5 gap-6 overflow-hidden max-h-[calc(100vh-76px)]">
+        
+        <!-- Left Section (Col 1 & 2): Presets, File Upload, and Bounding Box Canvas -->
+        <section class="lg:col-span-2 flex flex-col space-y-4 min-w-0">
+            <!-- Selector and Ingest -->
+            <div class="bg-[#111827] border border-slate-800 rounded-xl p-4 space-y-3">
+                <div class="text-xs font-semibold text-cyan-400 uppercase tracking-wider">Input Source</div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="preset-select" class="text-[9px] text-slate-400 block mb-1">Select Preset Template</label>
+                        <select id="preset-select" onchange="loadPresetDocument(this.value)" class="w-full bg-[#080B11] border border-slate-700/80 rounded px-2.5 py-1.5 text-xs text-slate-200 outline-none focus:border-cyan-500">
+                            <!-- Populated by JS -->
+                        </select>
+                    </div>
+                    <div>
+                        <label for="custom-file" class="text-[9px] text-slate-400 block mb-1">Or Upload PDF/Image</label>
+                        <input type="file" id="custom-file" onchange="uploadCustomDocument(event)" class="w-full bg-[#080B11] border border-slate-700/80 rounded px-2.5 py-1 text-xs text-slate-200 outline-none focus:border-cyan-500 file:mr-2 file:py-0.5 file:px-2 file:rounded file:border-0 file:text-[10px] file:font-semibold file:bg-cyan-600 file:text-white file:cursor-pointer hover:file:bg-cyan-500">
+                    </div>
+                </div>
+            </div>
+
+            <!-- OCR Bounding Box Document Canvas Overlay -->
+            <div class="bg-[#111827] border border-slate-800 rounded-xl p-4 flex-1 flex flex-col min-h-[380px] overflow-hidden">
+                <div class="flex justify-between items-center text-xs font-semibold text-slate-300 mb-2 border-b border-slate-800 pb-2">
+                    <span id="canvas-doc-title">Document Loading...</span>
+                    <span class="text-[9px] bg-cyan-950/40 text-cyan-400 px-2 py-0.5 rounded border border-cyan-800/40 uppercase font-mono">500 x 380 CANVAS</span>
+                </div>
+                <div class="flex-1 bg-[#080B11] border border-slate-800 rounded-lg relative overflow-hidden flex items-center justify-center">
+                    <!-- HTML text layout overlays container -->
+                    <div id="ocr-canvas" class="absolute inset-0 select-none">
+                        <!-- Populated dynamically by absolute divs representing coordinates -->
+                    </div>
+                    <!-- Hover tooltip -->
+                    <div id="canvas-tooltip" class="absolute hidden z-[2000] bg-slate-950 border border-cyan-500 text-[10px] p-2 rounded shadow-2xl pointer-events-none max-w-xs leading-normal">
+                        <!-- Filled by JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Section (Col 3, 4, & 5): Extracted Tabular & Metadata Outputs -->
+        <section class="lg:col-span-3 flex flex-col space-y-4 overflow-hidden min-w-0">
+            
+            <!-- Metadata Extracted Key-Values -->
+            <div class="bg-[#111827] border border-slate-800 rounded-xl p-5 space-y-4">
+                <div class="text-xs font-semibold text-cyan-400 uppercase tracking-wider">Key-Value Entity Extractor</div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <div class="bg-[#080B11] border border-slate-800 p-3 rounded-lg text-center">
+                        <div class="text-[9px] text-slate-500 uppercase">Document ID</div>
+                        <strong class="text-xs text-slate-200 mt-1 block" id="meta-doc-id">-</strong>
+                    </div>
+                    <div class="bg-[#080B11] border border-slate-800 p-3 rounded-lg text-center">
+                        <div class="text-[9px] text-slate-500 uppercase">Date Filed</div>
+                        <strong class="text-xs text-slate-200 mt-1 block" id="meta-date">-</strong>
+                    </div>
+                    <div class="bg-[#080B11] border border-slate-800 p-3 rounded-lg text-center">
+                        <div class="text-[9px] text-slate-500 uppercase">Total Amount</div>
+                        <strong class="text-xs text-slate-200 mt-1 block" id="meta-total">-</strong>
+                    </div>
+                    <div class="bg-[#080B11] border border-slate-800 p-3 rounded-lg text-center">
+                        <div class="text-[9px] text-slate-500 uppercase">Customer / Patient</div>
+                        <strong class="text-xs text-slate-200 mt-1 block truncate" id="meta-name">-</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabs: Table Spreadsheets vs JSON Raw output -->
+            <div class="flex-1 flex flex-col overflow-hidden bg-[#111827] border border-slate-800 rounded-xl p-5 space-y-4">
+                <div class="flex border-b border-slate-800/80 gap-4">
+                    <button onclick="switchTab('table')" class="tab-btn active text-xs font-semibold px-4 py-2 border-b-2 border-cyan-500 text-cyan-400" id="tab-btn-table">📋 Reconstructed Table</button>
+                    <button onclick="switchTab('json')" class="tab-btn text-xs font-semibold px-4 py-2 border-b-2 border-transparent text-slate-400 hover:text-slate-200" id="tab-btn-json">💻 Raw OCR JSON Payload</button>
+                </div>
+
+                <div class="flex-1 overflow-y-auto min-h-0">
+                    <!-- Table Spreadsheet Panel -->
+                    <div class="tab-pane space-y-3" id="tab-table">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-xs text-left text-slate-300">
+                                <thead class="bg-[#080B11] text-[10px] uppercase text-slate-400 border-b border-slate-800" id="table-headers">
+                                    <!-- Populated dynamically -->
+                                </thead>
+                                <tbody id="table-rows" class="divide-y divide-slate-800/60">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- JSON code Block Panel -->
+                    <div class="tab-pane hidden font-mono text-[10px] text-emerald-400 bg-[#080B11] border border-slate-800 p-4 rounded-lg overflow-auto h-full" id="tab-json">
+                        <pre id="json-block"><!-- Populated dynamically --></pre>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
